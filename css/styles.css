@@ -318,3 +318,145 @@ hr {
     margin: 12px 0;
     border-color: #dee2e6;
 }
+.has-district-polygons .leaflet-building-points-pane,
+.has-district-polygons .leaflet-district-points-pane {
+    opacity: 0.32;
+}
+
+.map-legend summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.building-legend {
+    margin: 0 0 6px;
+    padding: 4px 6px;
+    border: 1px solid #d5dbe2;
+    border-radius: 4px;
+    background: #f7f9fb;
+}
+
+.building-legend summary {
+    font-size: 11px;
+}
+
+.map-legend-content {
+    margin-top: 6px;
+    max-height: min(55vh, 480px);
+    overflow: auto;
+}
+
+.district-exports {
+    display: grid;
+    gap: 5px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #d5dbe2;
+}
+
+.district-exports h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+.district-exports button {
+    margin: 0;
+}
+
+.population-summary {
+    margin: 10px 0;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Map and side panels share the available viewport. */
+body {
+    --layers-panel-width: 325px;
+    --clustering-panel-width: 365px;
+}
+
+#layersPanel, #clusteringPanel {
+    box-sizing: border-box;
+    max-width: 90vw;
+}
+#layersPanel { width: var(--layers-panel-width); }
+#clusteringPanel { width: var(--clustering-panel-width); }
+#map { left: var(--layers-panel-width); right: var(--clustering-panel-width); }
+.layersPanel-closed #map { left: 0; }
+.clusteringPanel-closed #map { right: 0; }
+
+.panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.panel-hide, .panel-launchers button {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #cbd5df;
+    border-radius: 50%;
+    background: #f8fafc;
+    color: #475569;
+    font: 600 13px/1 'Segoe UI', sans-serif;
+    cursor: pointer;
+}
+
+.panel-hide:hover, .panel-launchers button:hover {
+    background: #e8eef5;
+}
+
+.panel-hide:focus-visible, .panel-launchers button:focus-visible {
+    outline: 2px solid #3584c6;
+    outline-offset: 2px;
+}
+
+.clustering-card-header .panel-hide {
+    background: transparent;
+    border-color: #8394a6;
+    color: #e5edf5;
+}
+
+.clustering-card-header .panel-hide:hover {
+    background: #43576a;
+}
+
+.panel-launchers {
+    position: fixed;
+    top: 14px;
+    left: 52px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    z-index: 999;
+    pointer-events: none;
+}
+
+.panel-launchers button { pointer-events: auto; }
+.panel-launchers button[hidden] { display: none; }
+
+.panel-launchers [data-open-panel="clusteringPanel"] { margin-left: auto; }
+
+@media (max-width: 950px) {
+    #map { left: 0; right: 0; }
+}
+
+.map-toggle-button {
+    min-height: 30px;
+    padding: 5px 13px;
+    border: 1px solid #c8cdd3;
+    border-radius: 999px;
+    background: #fff;
+    color: #27313b;
+    box-shadow: 0 1px 3px #0002;
+    font: 600 12px/1.2 'Segoe UI', sans-serif;
+    cursor: pointer;
+}
+.map-toggle-button[aria-pressed="true"] { background: #d3d7dc; }
+.map-toggle-button:hover { border-color: #929aa4; }
+.map-toggle-button:focus-visible { outline: 2px solid #3584c6; outline-offset: 2px; }

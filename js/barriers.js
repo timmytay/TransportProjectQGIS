@@ -4,7 +4,7 @@
 // оказывались в одной группе, и k-means делил её, не видя барьеров.
 // Теперь выделенная область разрезается ВСЕМИ включёнными барьерами на части (грани),
 // и каждое здание относится к своей части. Районы строятся внутри частей и не пересекают барьеры.
-const BARRIER_LAYERS = ['water', 'parks', 'graveyard', 'roads', 'landscape', 'agglom', 'graph', 'water_bodies', 'relief'];
+const BARRIER_LAYERS = ['water', 'parks', 'roads', 'relief'];
 const BARRIER_BUFFER_M = 5;   // полуширина разреза вдоль барьера, м
 
 function activeBarrierKeys() {
@@ -23,6 +23,14 @@ const bboxHit = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > 
 // Геометрия выделенной области (прямоугольник, круг) или охват точек
 function selectionGeometry(points) {
     // режим «масштабирование»: область = видимая часть карты (∩ выделенная область, если она есть)
+    const polygon = typeof selectedArea !== 'undefined' && selectedArea instanceof L.Polygon &&
+        !(selectedArea instanceof L.Rectangle) ? selectedArea.toGeoJSON(false) : null;
+    if (polygon) {
+        if (!window.zoomRun) return polygon.geometry;
+        const b = window.zoomRun.bounds;
+        const viewport = turf.bboxPolygon([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        return turf.intersect(polygon, viewport)?.geometry ?? null;
+    }
     if (window.zoomRun) {
         let b = window.zoomRun.bounds;
         if (typeof selectedArea !== 'undefined' && selectedArea) {
@@ -40,18 +48,30 @@ function selectionGeometry(points) {
         const b = selectedArea.getBounds();
         return turf.bboxPolygon([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]).geometry;
     }
-    const xs = points.map(p => p.lng), ys = points.map(p => p.lat);
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (const p of points) {
+        west = Math.min(west, p.lng); east = Math.max(east, p.lng);
+        south = Math.min(south, p.lat); north = Math.max(north, p.lat);
+    }
     const pad = 0.002;
-    return turf.bboxPolygon([Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad]).geometry;
+    return turf.bboxPolygon([west - pad, south - pad, east + pad, north + pad]).geometry;
 }
 
 // areaGeometry — выделенная область; points — здания [{lng, lat}]
 // Возвращает {keys, faces, assign, stats} или null, если барьеры не включены
 async function updateBarriers(areaGeometry = null, points = []) {
+    const barrierRunId = window.clusterRunId;
     barrierGeometries = [];
     if (window.barrierVisualLayer) { map.removeLayer(window.barrierVisualLayer); window.barrierVisualLayer = null; }
     updateActiveBarriersUI();
 
+    if (!areaGeometry) return null;
+    const selected = () => BARRIER_LAYERS.filter(key =>
+        document.querySelector('.layer-checkbox[data-layer="' + key + '"]')?.checked);
+    const requested = selected();
+    await Promise.all(requested.filter(key => !layers[key].data).map(key => loadLayer(key)));
+    const missing = selected().filter(key => !layers[key].data);
+    if (missing.length) throw new Error('Не загружены барьеры: ' + missing.join(', '));
     const keys = activeBarrierKeys();
     if (!areaGeometry || keys.length === 0) return null;
 
@@ -84,6 +104,7 @@ async function updateBarriers(areaGeometry = null, points = []) {
         })
     });
     const res = await resp.json();
+    if (barrierRunId !== window.clusterRunId) return null;
     if (res.error) throw new Error(res.error);
 
     // Линии раздела на карте: границы частей области
@@ -91,7 +112,6 @@ async function updateBarriers(areaGeometry = null, points = []) {
         style: { color: '#1f2d3d', weight: 1.5, dashArray: '5 4', fill: false, opacity: 0.8 },
         interactive: false
     }).addTo(map);
-    window.currentFaces = res.faces;
     return { keys, faces: res.faces, assign: res.assign, stats: res.stats, nFeatures: feats.length };
 }
 
@@ -128,3 +148,13 @@ function updateActiveBarriersUI() {
         `;
     }).join('');
 }
+// Update the preview independently of the calculation and layer downloads.
+function syncBarrierSelectionOnChange(event) {
+    const checkbox = event.target.closest?.('.layer-checkbox[data-layer]');
+    if (checkbox && BARRIER_LAYERS.includes(checkbox.dataset.layer)) {
+        updateActiveBarriersUI();
+    }
+}
+
+document.addEventListener('change', syncBarrierSelectionOnChange, true);
+document.addEventListener('DOMContentLoaded', updateActiveBarriersUI);

@@ -43,6 +43,12 @@ def _qgis_ready():
 # ----------------------------
 app = FastAPI()
 
+from matsim_export import router as matsim_router
+app.include_router(matsim_router)
+
+from district_xls import router as district_xls_router
+app.include_router(district_xls_router)
+
 # Разрешаем CORS для разработки
 app.add_middleware(
     CORSMiddleware,
@@ -306,6 +312,11 @@ async def generate_cluster_polygons(request: dict):
             )
         
         # Генерация полигонов (упрощенная версия)
+        if method == 'district_partition':
+            from district_partition import district_partition
+            faces = (request.get('faces') or {}).get('features', [])
+            return JSONResponse(content=district_partition(clustered_features, faces))
+
         polygons = generate_cluster_polygons_simple(clustered_features, method)
 
         # Обрезка полигона района по его части области (грани между барьерами),
