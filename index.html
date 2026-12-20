@@ -6,7 +6,7 @@
     <title>Web GIS - Районирование для всех!</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/styles.css?v=exports-1" />
     <link rel="icon" type="image/x-icon" href="css/favicon.ico">
     <script src="https://cdn.jsdelivr.net/npm/idb@8.0.0/build/umd.js"></script>
     <style>
@@ -88,6 +88,7 @@
             display: none !important;
         }
     </style>
+    <link rel="stylesheet" href="css/load-progress.css?v=footer-1">
 </head>
 
 <body>
@@ -96,166 +97,170 @@
     <div id="layersPanel">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
             <b style="font-size: 16px;">Выбор геоданных</b>
+            <button type="button" class="panel-hide" data-hide-panel="layersPanel" aria-label="Скрыть геоданные" title="Скрыть геоданные">&lt;</button>
         </div>
-        <hr>
+        <div class="layers-panel-scroll">
+            <hr>
 
-        <div class="layer-group">
-            <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Здания и население</h4>
-            <div class="layer-group-content">
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="buildings">
-                        <span class="layer-color" style="background:#ff6b6b;"></span>
-                        Жилые здания
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="buildings_gen">
-                        <span class="layer-color" style="background:#e74c3c;"></span>
-                        Здания 2.0
-                    </label>
-                    <div style="font-size: 10px; color: #888; margin-left: 24px;">
-                        Z_daily_total — вес генерации
+            <div class="layer-group">
+                <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Здания и население</h4>
+                <div class="layer-group-content">
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="buildings_centroids">
+                            <span class="layer-color" style="background:#c0392b;"></span>
+                            Центроиды зданий
+                        </label>
                     </div>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="buildings_centroids">
-                        <span class="layer-color" style="background:#c0392b;"></span>
-                        Центроиды зданий 2.0
-                    </label>
-                    <div style="font-size: 10px; color: #888; margin-left: 24px;">
-                        центр площади здания; цвет — приоритет категории по рубрикам 2ГИС
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="buildings">
+                            <span class="layer-color" style="background:#ff6b6b;"></span>
+                            Население зданий
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="buildings_gen" title="Z_daily_total — вес генерации">
+                            <span class="layer-color" style="background:#e74c3c;"></span>
+                            Контуры зданий
+                        </label>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="layer-group">
-            <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Барьеры территории</h4>
-            <div class="layer-group-content">
-                <!-- Существующие слои -->
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="water">
-                        <span class="layer-color" style="background:#4fc3f7;"></span>
-                        Водные пути
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="parks">
-                        <span class="layer-color" style="background:#81c784;"></span>
-                        Парки
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="graveyard">
-                        <span class="layer-color" style="background:#8d6e63;"></span>
-                        Кладбища
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="roads">
-                        <span class="layer-color" style="background:#ff9800;"></span>
-                        Магистрали
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="landscape">
-                        <span class="layer-color" style="background:#488AC7;"></span>
-                        Ландшафты
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="agglom">
-                        <span class="layer-color" style="background:#eee8aa;"></span>
-                        Агломерации
-                    </label>
-                </div>
-
-                <!-- НОВЫЕ СЛОИ -->
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="graph">
-                        <span class="layer-color" style="background:#9b59b6;"></span>
-                        Граф (дорожная сеть)
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="water_bodies">
-                        <span class="layer-color" style="background:#2980b9;"></span>
-                        Водные объекты
-                    </label>
-                </div>
-                <div class="layerItem">
-                    <label title="Крутые склоны (уклон ≥ 12°) по цифровой модели рельефа SRTM. Районы не переходят через склон; расстояния по дорогам учитывают перепад высот">
-                        <input type="checkbox" class="layer-checkbox" data-layer="relief">
-                        <span class="layer-color" style="background:#a0522d;"></span>
-                        Рельеф (крутые склоны)
-                    </label>
+            <div class="layer-group">
+                <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Барьеры территории</h4>
+                <div class="layer-group-content">
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="water">
+                            <span class="layer-color" style="background:#4fc3f7;"></span>
+                            Береговые контуры
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="parks">
+                            <span class="layer-color" style="background:#81c784;"></span>
+                            Парки
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="roads">
+                            <span class="layer-color" style="background:#ff9800;"></span>
+                            Магистрали
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label title="Крутые склоны (уклон ≥ 12°) по цифровой модели рельефа SRTM. Районы не переходят через склон; расстояния по дорогам учитывают перепад высот">
+                            <input type="checkbox" class="layer-checkbox" data-layer="relief">
+                            <span class="layer-color" style="background:#a0522d;"></span>
+                            Рельеф (крутые склоны)
+                        </label>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Новая группа для населенных пунктов -->
-        <div class="layer-group">
-            <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Населенные пункты</h4>
-            <div class="layer-group-content">
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="settlements">
-                        <span class="layer-color" style="background:#f1c40f;"></span>
-                        Населенные пункты
-                    </label>
+            <div class="layer-group">
+                <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Дополнительные слои</h4>
+                <div class="layer-group-content">
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="water_bodies">
+                            <span class="layer-color" style="background:#2980b9;"></span>
+                            Водные объекты
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="graph">
+                            <span class="layer-color" style="background:#9b59b6;"></span>
+                            Граф (дорожная сеть)
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="graveyard">
+                            <span class="layer-color" style="background:#8d6e63;"></span>
+                            Кладбища
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="landscape">
+                            <span class="layer-color" style="background:#488AC7;"></span>
+                            Ландшафты
+                        </label>
+                    </div>
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="agglom">
+                            <span class="layer-color" style="background:#d8cd88;"></span>
+                            Агломерации
+                        </label>
+                    </div>
                 </div>
             </div>
-        </div>
-        <!--
-        <div class="layer-group">
-            <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Прочие объекты</h4>
-            <div class="layer-group-content">
-                <div class="layerItem">
-                    <label>
-                        <input type="checkbox" class="layer-checkbox" data-layer="attract">
-                        <span class="layer-color" style="background:#ffb74d;"></span>
-                        Притяжение
-                    </label>
+
+            <!-- Новая группа для населенных пунктов -->
+            <div class="layer-group">
+                <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Населенные пункты</h4>
+                <div class="layer-group-content">
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="settlements">
+                            <span class="layer-color" style="background:#f1c40f;"></span>
+                            Населенные пункты
+                        </label>
+                    </div>
                 </div>
             </div>
+            <!--
+            <div class="layer-group">
+                <h4 onclick="toggleGroup(this)"><span class="toggle-icon">▼</span> Прочие объекты</h4>
+                <div class="layer-group-content">
+                    <div class="layerItem">
+                        <label>
+                            <input type="checkbox" class="layer-checkbox" data-layer="attract">
+                            <span class="layer-color" style="background:#ffb74d;"></span>
+                            Притяжение
+                        </label>
+                    </div>
+                </div>
+            </div>
+    -->
+            <div style="margin-top: 20px; font-size: 11px; color: #888; text-align: center;">
+                Включите слой для отображения<br>
+                Барьеры синхронизируются автоматически
+            </div>
         </div>
--->
-        <div style="margin-top: 20px; font-size: 11px; color: #888; text-align: center;">
-            Включите слой для отображения<br>
-            Барьеры синхронизируются автоматически
-        </div>
+        <div id="layerProgress" aria-label="Загрузка слоёв"></div>
     </div>
 
     <!-- ПРАВАЯ ПАНЕЛЬ: КЛАСТЕРИЗАЦИЯ -->
     <div id="clusteringPanel">
         <div class="clustering-card">
-            <div class="clustering-card-header">Районирование</div>
+            <div class="clustering-card-header panel-heading">
+                <span>Районирование</span>
+                <button type="button" class="panel-hide" data-hide-panel="clusteringPanel" aria-label="Скрыть районирование" title="Скрыть районирование">&gt;</button>
+            </div>
             <div class="clustering-card-body">
 
-                <div class="selection-tools">
-                    <button id="selectRectangleBtn" class="active">Прямоугольник</button>
-                    <button id="selectCircleBtn">Круг</button>
-                    <button id="clearAreaBtn" class="clear-btn">Очистить</button>
+                <div class="selection-tools" aria-label="Выделение области">
+                    <button id="selectCircleBtn" type="button">Круг</button>
+                    <button id="selectRectangleBtn" type="button">Прямоугольник</button>
+                    <button id="selectPolygonBtn" type="button">По точкам</button>
                 </div>
 
-                <div id="areaStatus" class="status info">Выберите область на карте</div>
+                <div id="areaStatus" class="status info">Выберите форму области</div>
 
                 <div class="form-group">
-                    <label>Здания для районирования:</label>
+                    <label>Источник данных для расчёта:</label>
                     <select id="clusteringSource">
-                        <option value="buildings_centroids" selected>Центроиды зданий 2.0 (по площади)</option>
-                        <option value="buildings">Жилые здания (точки, без площадей)</option>
+                        <option value="buildings_centroids" selected>Центроиды зданий (по площади)</option>
+                        <option value="buildings">Население зданий (точки, без площадей)</option>
                     </select>
                 </div>
 
@@ -278,7 +283,7 @@
                 </div>
 
                 <div id="kmeansParams" class="form-group" style="display:none">
-                    <label>Количество районов (K):</label>
+                    <label>Желаемое число районов:</label>
                     <input type="number" id="kmeansClusters" value="4" min="2" max="50">
                 </div>
 
@@ -296,7 +301,7 @@
                 <!-- УЛУЧШЕННЫЙ БЛОК АКТИВНЫХ БАРЬЕРОВ -->
                 <div class="form-group">
                     <label style="display: flex; justify-content: space-between; align-items: center;">
-                        Активные барьеры:
+                        Барьеры для следующего расчёта:
                         <span id="barrierCount" class="badge-count">0</span>
                     </label>
                     <div id="activeBarriersList" class="barriers-chips-container">
@@ -305,15 +310,18 @@
                 </div>
 
                 <button id="performClusteringBtn" class="btn-primary">Выполнить районирование</button>
+                <p id="resultBarriers" role="status" style="font-size:12px; line-height:1.45; margin:6px 0 10px;">
+                    Барьеры в результате — районирование ещё не выполнено
+                </p>
+                <p id="districtCountResult" role="status" hidden></p>
                 <button id="clearClusteringBtn" class="btn-danger">Очистить результаты</button>
-                <button id="exportProfilesBtn" class="btn-primary" style="background:#0984e3; margin-top: 5px;"
-                    onclick="exportZoneProfiles()">Профили районов (CSV)</button>
 
                 <hr style="margin: 15px 0;">
 
                 <div class="form-group">
                     <label>Метод полигонов:</label>
                     <select id="polygonMethod">
+                        <option value="district_partition" selected>Без перекрытий</option>
                         <option value="convex_hull">Выпуклая оболочка</option>
                         <option value="alpha_shape">Alpha Shape</option>
                     </select>
@@ -321,29 +329,55 @@
 
                 <button id="generatePolygonsBtn" class="btn-primary" style="background:#6c5ce7;">Создать
                     полигоны</button>
-                <button id="exportPolygonsBtn" class="btn-primary" style="background:#00b894; margin-top: 5px;">Экспорт
-                    GeoJSON</button>
+                <p id="populationSummary" class="population-summary" hidden></p>
+                <section class="district-exports" aria-labelledby="districtExportsTitle">
+                    <h3 id="districtExportsTitle">Экспорт</h3>
+                    <button id="exportProfilesBtn" class="btn-primary" onclick="exportZoneProfiles()" disabled>Профили районов (CSV)</button>
+                    <button id="exportSmallDistrictsBtn" class="btn-primary" onclick="exportSmallDistrictsXls()" disabled>Статистика по районам (XLS)</button>
+                    <button id="exportPolygonsBtn" class="btn-primary" disabled>Границы районов (GeoJSON)</button>
+                    <small id="exportPolygonsHint" hidden>Сначала постройте границы районов.</small>
+                    <button id="exportMatsimBtn" type="button" class="btn-primary" onclick="exportMatsimScenario()" disabled>Сценарий MATSim (ZIP)</button>
+                </section>
             </div>
         </div>
     </div>
 
     <div id="map"></div>
+    <div class="panel-launchers">
+        <button type="button" data-open-panel="layersPanel" aria-controls="layersPanel" aria-expanded="true" aria-label="Открыть геоданные" title="Открыть геоданные" hidden>&gt;</button>
+        <button type="button" data-open-panel="clusteringPanel" aria-controls="clusteringPanel" aria-expanded="true" aria-label="Открыть районирование" title="Открыть районирование" hidden>&lt;</button>
+    </div>
 
     <!-- СКРИПТЫ -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
 
-    <script src="js/map-config.js"></script>
-    <script src="js/layers-manager.js"></script>
-    <script src="js/barriers.js"></script>
-    <script src="js/clustering.js"></script>
-    <script src="js/polygons.js"></script>
+    <script src="js/map-config.js?v=legend-3"></script>
+    <script src="js/load-progress.js"></script>
+    <script src="js/predictions.js"></script>
+    <script src="js/prediction-view.js"></script>
+    <script src="js/layers-manager.js?v=point-tiles-1"></script>
+    <script src="js/barriers.js?v=area-fix-3"></script>
+    <script src="js/clustering/population.js"></script>
+    <script src="js/clustering/clustering-data.js?v=area-fix-3"></script>
+    <script src="js/clustering/clustering-profiles.js"></script>
+    <script src="js/clustering/clustering-kmeans.js"></script>
+    <script src="js/clustering/clustering-dbscan.js"></script>
+    <script src="js/clustering/clustering-huff.js"></script>
+    <script src="js/clustering/clustering-export.js?v=exports-1"></script>
+    <script src="js/clustering/od-matrix.js"></script>
+    <script src="js/clustering/clustering-render.js?v=exports-1"></script>
+    <script src="js/clustering/clustering.js?v=zoning-debug-1"></script>
+    <script src="js/polygons.js?v=exports-1"></script>
     <script src="js/scale-mode.js"></script>
-    <script src="js/ui-controller.js"></script>
+    <script src="js/ui-controller.js?v=legend-2"></script>
     <script src="js/main.js"></script>
+    <script src="js/side-panels.js"></script>
 
 
+    <script src="js/zoning-debug.js"></script>
+    <script src="js/export-matsim.js?v=exports-1"></script>
 </body>
 
 </html>

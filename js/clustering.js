@@ -145,7 +145,7 @@ function featureToBuildingPoint(feature, idx) {
         idx: idx,
         lng: lng,
         lat: lat,
-        population: p["Насел"] ?? p.population ?? (p.inhab !== undefined ? Math.round(p.inhab) : 100),
+        population: readPopulation(p),
         weight: weight > 0 ? weight : 1,
         hasArea: weight > 0,
         cat: p.cat || null,
@@ -452,8 +452,12 @@ async function attractionClustering(points, k, groups, auto, minMass) {
         } else {
             let area = faceArea.get(face);
             if (!area) {
-                const xs = gp.map(p => p._x), ys = gp.map(p => p._y);
-                area = Math.max(1, (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)));
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                for (const p of gp) {
+                    x0 = Math.min(x0, p._x); x1 = Math.max(x1, p._x);
+                    y0 = Math.min(y0, p._y); y1 = Math.max(y1, p._y);
+                }
+                area = Math.max(1, (x1 - x0) * (y1 - y0));
             }
             C = pickAnchors(gp, alloc.get(face) || 1, area).map(p => ({ point: p, mass: p.mass, members: [p] }));
         }
@@ -791,8 +795,8 @@ function displayClusteringResults(points, labels, method) {
                 properties: {
                     cluster_id: clusterId,
                     face_id: points[i].face ?? null,
-                    population: points[i].population || 100,
-                    Насел: points[i].population || 100  // Для совместимости
+                    population: points[i].population ?? 0,
+                    Насел: points[i].population ?? 0  // Для совместимости
                 }
             });
         }
@@ -848,6 +852,9 @@ function displayClusteringResults(points, labels, method) {
             color: colorMap.get(clusterId)
         });
     }
+    const balance = populationBalance(points, labels, centroids, currentClusteredPoints);
+    window.populationBalanceResult = balance;
+    updateODPanel(centroids, balance);
     window.currentCentroids = centroids;
     const expBtn = document.getElementById('exportProfilesBtn');
     if (expBtn) expBtn.disabled = centroids.length === 0;
@@ -878,7 +885,7 @@ function displayClusteringResults(points, labels, method) {
             } else {
                 color = colorMap.get(parseInt(cid));
             }
-            const pop = f.properties.population || 100;
+            const pop = f.properties.population ?? 0;
             return L.circleMarker(latlng, {
                 radius: Math.min(8, Math.max(4, Math.sqrt(pop) / 5)),
                 fillColor: color,
@@ -891,7 +898,7 @@ function displayClusteringResults(points, labels, method) {
         onEachFeature: (f, layer) => {
             layer.feature = f;
             layer.bindPopup(`
-                <b>Население:</b> ${f.properties.population}<br>
+                <b>Население:</b> ${f.properties.population ?? 'нет данных'}<br>
                 <b>Кластер:</b> ${f.properties.cluster_id}<br>
                 <b>Метод:</b> ${f.properties.method}
             `);
@@ -946,6 +953,9 @@ function displayClusteringResults(points, labels, method) {
 }
 
 function clearClustering() {
+    document.getElementById('odPanel')?.remove();
+    window.populationBalanceResult = null;
+    window.currentCentroids = [];
     if (window.clusteringResultLayer) {
         map.removeLayer(window.clusteringResultLayer);
         window.clusteringResultLayer = null;
@@ -974,4 +984,82 @@ function showStatus(msg, type) {
     div.style.cssText = 'position:fixed; bottom:20px; right:360px; z-index:10000; padding:10px 15px; border-radius:6px; max-width:350px; box-shadow:0 2px 8px rgba(0,0,0,0.2); background:white; font-weight:500;';
     document.body.appendChild(div);
     setTimeout(() => div.remove(), 4000);
+}
+function readPopulation(p) {
+    const raw = p.Насел ?? p.population ?? p.inhab;
+    if (!['number','string'].includes(typeof raw) || String(raw).trim() === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+
+function populationBalance(points, labels, zones, features) {
+    if (points.length !== labels.length) throw Error('Количество меток не совпадает с количеством точек');
+    let total = 0, outside = 0, missing = 0;
+    const sums = new Map();
+    points.forEach((p,i) => {
+        if (p.population == null) missing++;
+        const n = p.population ?? 0;
+        total += n;
+        const id = labels[i];
+        if (id === -1) outside += n;
+        else sums.set(id, (sums.get(id) ?? 0) + n);
+    });
+    const polygons = new Map();
+    for (const {properties:p} of features)
+        polygons.set(p.cluster_id, (polygons.get(p.cluster_id) ?? 0) + p.Насел);
+    if (zones.length !== sums.size || polygons.size !== sums.size ||
+        zones.some(z => sums.get(z.clusterId) !== z.totalPopulation ||
+            polygons.get(z.clusterId) !== z.totalPopulation))
+        throw Error('Расхождение населения районов и точек полигонов');
+    return {total, assigned:total-outside, outside, missing};
+}
+
+// Сценарная оценка. Расстояния по прямой, включая внутрирайонные поездки.
+function estimateOD(zones, rate, scaleKm) {
+    if (!(rate > 0 && scaleKm > 0 && Number.isFinite(rate) && Number.isFinite(scaleKm)))
+        throw Error('Введите положительные параметры модели');
+    const rad = Math.PI / 180;
+    return zones.map(a => {
+        const weights = zones.map(b => {
+            const h = Math.sin((a.lat-b.lat)*rad/2)**2 +
+                Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lng-b.lng)*rad/2)**2;
+            const km = 12742*Math.asin(Math.sqrt(Math.min(1,h)));
+            return (b.profile.nOrgs || 0)*Math.exp(-km/scaleKm);
+        });
+        const sum = weights.reduce((s,w)=>s+w,0);
+        if (!(sum > 0)) throw Error('Недостаточно данных об организациях или слишком мал масштаб расстояния');
+        return weights.map(w => a.totalPopulation*rate*w/sum);
+    });
+}
+
+function updateODPanel(zones, balance) {
+    document.getElementById('odPanel')?.remove();
+    const ref = document.getElementById('exportProfilesBtn');
+    if (!ref || !zones.length) return;
+    const panel = document.createElement('div');
+    panel.id = 'odPanel';
+    panel.style.cssText = 'font-size:13px;margin:10px 0;line-height:1.5';
+    panel.textContent = 'Население выборки ' + balance.total + ' · в районах ' + balance.assigned +
+        ' · вне районов ' + balance.outside + ' · точек без корректных данных ' + balance.missing;
+    const button = document.createElement('button');
+    button.className = 'btn-primary';
+    button.textContent = 'Сценарная матрица поездок (CSV)';
+    button.onclick = () => {
+        const r = prompt('Поездок на жителя за сутки (сценарий)', '1');
+        if (r === null) return;
+        const d = prompt('Масштаб затухания по прямой, км. Притяжение пропорционально числу организаций.', '5');
+        if (d === null) return;
+        try {
+            const matrix = estimateOD(zones, Number(r.replace(',','.')), Number(d.replace(',','.')));
+            const rows = [['Откуда / куда', ...zones.map(z=>z.clusterId)],
+                ...matrix.map((row,i)=>[zones[i].clusterId,...row.map(x=>x.toFixed(6).replace('.',','))])];
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.join(';')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+            link.download = 'OD_scenario.csv';
+            link.click();
+            setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+        } catch(e) { alert(e.message); }
+    };
+    panel.append(document.createElement('br'),button);
+    ref.after(panel);
 }

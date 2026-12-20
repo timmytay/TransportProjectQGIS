@@ -1,24 +1,25 @@
-
-# VS Code — личные настройки
+# IDE
 .vscode/
+.idea/
 
-# Геоданные и результаты (тяжелые файлы)
-data/
-exports/
-*.gpkg
-*.parquet
-*.shp
-*.shx
-*.dbf
-*.prj
-*.cpg
-*.ctf
-*.csv
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
 
-# Скриншоты
+# Исходные тайлы рельефа
+data/рельеф/srtm/
+
+# Старые данные
+data/Сеть_link.*
+Полигоны, барьеры/
 скриншоты_барьеры/
 
-# Прочее
+# Результаты расчётов
+exports/
+
+# Системные файлы
 *.log
 .DS_Store
-Thumbs.dbgit checkout main
+Thumbs.db

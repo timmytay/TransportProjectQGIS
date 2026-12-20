@@ -1,4 +1,5 @@
 async function generatePolygons() {
+    const sourcePoints = currentClusteredPoints;
     console.log("=== ГЕНЕРАЦИЯ ПОЛИГОНОВ ===");
     
     // ИСПОЛЬЗУЕМ currentClusteredPoints (он у вас есть!)
@@ -31,6 +32,7 @@ async function generatePolygons() {
         });
         
         const data = await response.json();
+        if (sourcePoints !== currentClusteredPoints) return;
         console.log("Ответ сервера:", data);
         
         if (data.error) {
@@ -46,6 +48,7 @@ async function generatePolygons() {
         
         currentPolygons = data;
         displayPolygons(data);
+        updateDistrictExportButtons();
         showStatus(`Создано ${data.features.length} полигонов`, "success");
         
     } catch (error) {
@@ -76,6 +79,8 @@ function displayPolygons(polygons) {
         1: '#95a5a6'   // Очень слабое
     };
 
+    const districtColors = new Map((window.currentCentroids || [])
+        .map(center => [String(center.clusterId), center.color]));
     polygonLayer = L.geoJSON(polygons, {
         style: (feature) => {
             // Получаем уровень притяжения (1-5)
@@ -94,13 +99,14 @@ function displayPolygons(polygons) {
                 else attractionLevel = 1;
             }
 
-            const color = attractionColors[attractionLevel] || '#95a5a6';
+            const color = districtColors.get(String(feature.properties.cluster_id))
+                || attractionColors[attractionLevel] || '#95a5a6';
 
             return {
                 color: color,
                 weight: 3,
                 fillColor: color,
-                fillOpacity: 0.3,
+                fillOpacity: 0.14,
                 opacity: 0.8
             };
         },
@@ -137,9 +143,13 @@ function displayPolygons(polygons) {
                 <b>Центр:</b> ${(props.center_lat || 0).toFixed(4)}, ${(props.center_lon || 0).toFixed(4)}
             `;
             layer.bindPopup(popupContent);
+            layer.on('click', () => toggleMapPolygonHighlight(layer));
         }
     });
 
+    polygonLayer.on('add remove', event => {
+        map.getContainer().classList.toggle('has-district-polygons', event.type === 'add');
+    });
     polygonLayer.addTo(map);
     console.log(`✅ Отображено ${polygons.features.length} полигонов, режим: ${displayMode}`);
 
